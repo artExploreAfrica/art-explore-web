@@ -4,6 +4,7 @@ import Home from './components/pages/Home';
 import SubmitGalleryPage from './components/pages/SubmitGalleryPage';
 import GalleriesPage from './components/pages/GalleriesPage';
 import GalleryDetailPage from './components/pages/GalleryDetailPage';
+import ExhibitionsPage from './components/pages/ExhibitionsPage';
 import AboutPage from './components/pages/AboutPage';
 import PartnerPage from './components/pages/PartnerPage';
 import { AdminRoutes } from './admin/routes';
@@ -42,6 +43,7 @@ function App() {
         />
         <Route path="/galleries" element={<GalleriesPage />} />
         <Route path="/galleries/:id" element={<GalleryDetailPage />} />
+        <Route path="/exhibitions" element={<ExhibitionsPage />} />
         {/* Public sign-in is switched off for now (LoginPage and SignupPage are
             kept, unrouted). Old links and bookmarks land on the home page. */}
         <Route path="/login" element={<Navigate to="/" replace />} />

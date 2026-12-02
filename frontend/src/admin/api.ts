@@ -171,6 +171,20 @@ export const adminApi = {
     apiRequest(`/api/v1/admin/institutions/${institutionId}/exhibitions/${exhibitionId}`, {
       method: 'DELETE',
     }),
+  uploadExhibitionImage: (institutionId: string, exhibitionId: string, file: File) => {
+    const form = new FormData();
+    form.append('image', file);
+    return apiRequest(`/api/v1/admin/institutions/${institutionId}/exhibitions/${exhibitionId}/image`, {
+      method: 'POST',
+      body: form,
+      isFormData: true,
+    });
+  },
+  removeExhibitionImage: (institutionId: string, exhibitionId: string, url: string) =>
+    apiRequest(`/api/v1/admin/institutions/${institutionId}/exhibitions/${exhibitionId}/images`, {
+      method: 'DELETE',
+      body: { url },
+    }),
   // Admin-scoped list — unlike the public /api/v1/institutions/:id/exhibitions
   // endpoint, this returns exhibitions for unpublished/draft institutions too,
   // and does not filter to APPROVED + isActive + currently-running.

@@ -87,6 +87,7 @@ interface Exhibition {
   startTime?: string;
   endTime?: string;
   address?: string | null;
+  images?: string[];
   approvalStatus?: string;
   isActive?: boolean;
   [key: string]: any;
@@ -306,6 +307,10 @@ export function InstitutionsPage() {
   const [exForm, setExForm] = useState(emptyExhibitionForm);
   // Set while the form is editing an existing exhibition rather than adding one.
   const [editingExId, setEditingExId] = useState<string | null>(null);
+  // Image chosen in the exhibition form, uploaded straight after the save.
+  const [exFile, setExFile] = useState<File | null>(null);
+  const [exFileError, setExFileError] = useState<string | null>(null);
+  const [exSaving, setExSaving] = useState(false);
   const [uploadTargetId, setUploadTargetId] = useState<string | null>(null);
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -561,26 +566,29 @@ export function InstitutionsPage() {
   }
 
   /** Reject oversized or non-image files here rather than via a 413 round-trip. */
-  function pickNewFile(file: File | null) {
-    setFileError(null);
-    if (!file) {
-      setNewFile(null);
-      return;
-    }
+  function imageFileError(file: File): string | null {
     if (!file.type.startsWith("image/")) {
-      setFileError(`"${file.name}" is not an image (${file.type || "unknown type"}).`);
-      setNewFile(null);
-      return;
+      return `"${file.name}" is not an image (${file.type || "unknown type"}).`;
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      setFileError(
+      return (
         `"${file.name}" is ${(file.size / 1024 / 1024).toFixed(1)} MB — the limit is ` +
-          `${MAX_IMAGE_BYTES / 1024 / 1024} MB.`,
+        `${MAX_IMAGE_BYTES / 1024 / 1024} MB.`
       );
-      setNewFile(null);
-      return;
     }
-    setNewFile(file);
+    return null;
+  }
+
+  function pickNewFile(file: File | null) {
+    const problem = file && imageFileError(file);
+    setFileError(problem);
+    setNewFile(problem ? null : file);
+  }
+
+  function pickExhibitionFile(file: File | null) {
+    const problem = file && imageFileError(file);
+    setExFileError(problem);
+    setExFile(problem ? null : file);
   }
 
   async function handlePublish(id: string) {
@@ -672,9 +680,12 @@ export function InstitutionsPage() {
   function resetExhibitionForm() {
     setEditingExId(null);
     setExForm(emptyExhibitionForm);
+    setExFile(null);
+    setExFileError(null);
   }
 
   function startEditExhibition(ex: Exhibition) {
+    resetExhibitionForm();
     setEditingExId(ex.id);
     setExForm({
       name: ex.name,
@@ -705,6 +716,8 @@ export function InstitutionsPage() {
 
   async function handleSaveExhibition(institutionId: string) {
     setError(null);
+    setExFileError(null);
+    setExSaving(true);
     try {
       const data = {
         name: exForm.name.trim(),
@@ -715,13 +728,47 @@ export function InstitutionsPage() {
         // null, not undefined, so emptying the field on edit clears the address.
         address: exForm.address.trim() || null,
       };
-      if (editingExId) await adminApi.updateExhibition(institutionId, editingExId, data);
-      else await adminApi.createExhibition(institutionId, data);
-      resetExhibitionForm();
+      let exhibitionId = editingExId;
+      if (exhibitionId) await adminApi.updateExhibition(institutionId, exhibitionId, data);
+      else exhibitionId = (await adminApi.createExhibition(institutionId, data)).data.id as string;
+
+      let uploadProblem: string | null = null;
+      if (exFile) {
+        try {
+          await adminApi.uploadExhibitionImage(institutionId, exhibitionId, exFile);
+        } catch (err: any) {
+          uploadProblem = err.message;
+        }
+      }
+      if (uploadProblem) {
+        // The exhibition itself is saved: stay on it, so saving again retries
+        // the image instead of adding the exhibition twice.
+        setEditingExId(exhibitionId);
+        setExFileError(`The exhibition is saved, but the image did not upload: ${uploadProblem}`);
+      } else {
+        resetExhibitionForm();
+      }
       const result = await adminApi.institutionExhibitions(institutionId);
       setExhibitions(result.data || result);
     } catch (err: any) {
       setError(err.message);
+    } finally {
+      setExSaving(false);
+    }
+  }
+
+  async function handleDeleteExhibitionImage(institutionId: string, exhibitionId: string, url: string) {
+    if (!confirm("Delete this image? This can't be undone.")) return;
+    setExFileError(null);
+    setDeleteBusyUrl(url);
+    try {
+      await adminApi.removeExhibitionImage(institutionId, exhibitionId, url);
+      const result = await adminApi.institutionExhibitions(institutionId);
+      setExhibitions(result.data || result);
+    } catch (err: any) {
+      setExFileError(err.message);
+    } finally {
+      setDeleteBusyUrl(null);
     }
   }
 
@@ -736,6 +783,9 @@ export function InstitutionsPage() {
       setError(err.message);
     }
   }
+
+  // Stored images of the exhibition being edited.
+  const exImages = exhibitions.find((ex) => ex.id === editingExId)?.images ?? [];
 
   // Address and coordinates are optional only for types with no fixed venue.
   const locationRequired = needsLocation(form.type);
@@ -1600,20 +1650,62 @@ export function InstitutionsPage() {
                               <input maxLength={300} value={exForm.address} onChange={(e) => setExForm({ ...exForm, address: e.target.value })} />
                             </div>
                           </div>
+                          <div className="admin-form-row" style={{ marginTop: 10 }}>
+                            <label>Image (optional)</label>
+                            {exImages.length > 0 && (
+                              <>
+                                <p className="admin-form-hint" style={{ margin: "0 0 8px" }}>
+                                  The first image is the one shown on the Exhibition &amp; festival page. To change it, delete it and add a new one.
+                                </p>
+                                <div className="admin-cover-picker">
+                                  {exImages.map((url) => (
+                                    <div key={url} className="admin-cover-picker-item">
+                                      <img src={url} alt="" className="admin-thumb" title={url} />
+                                      <button
+                                        className="admin-btn admin-btn-sm admin-btn-danger"
+                                        type="button"
+                                        disabled={deleteBusyUrl !== null || exSaving}
+                                        onClick={() => handleDeleteExhibitionImage(item.id, editingExId!, url)}
+                                      >
+                                        {deleteBusyUrl === url ? "Deleting..." : "Delete"}
+                                      </button>
+                                    </div>
+                                  ))}
+                                </div>
+                              </>
+                            )}
+                            <label className="admin-dropzone" style={{ maxWidth: 420 }}>
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp,image/gif"
+                                disabled={exSaving}
+                                onChange={(e) => {
+                                  pickExhibitionFile(e.target.files?.[0] ?? null);
+                                  // So the same file can be picked again after Cancel.
+                                  e.target.value = "";
+                                }}
+                              />
+                              <UploadCloud size={20} />
+                              <p className="admin-dropzone-label">{exFile ? exFile.name : "Click to choose an image"}</p>
+                              <p className="admin-dropzone-hint">JPEG, PNG, WEBP or GIF, up to {MAX_IMAGE_BYTES / 1024 / 1024} MB</p>
+                            </label>
+                            {exFileError && <p className="admin-error"><AlertCircle size={14} />{exFileError}</p>}
+                          </div>
                           <button
                             className="admin-btn admin-btn-primary"
                             style={{ marginTop: 10 }}
                             disabled={
+                              exSaving ||
                               !exForm.name.trim() ||
                               (!exForm.startDate && !exForm.startTbd) ||
                               (!exForm.endDate && !exForm.endTbd)
                             }
                             onClick={() => handleSaveExhibition(item.id)}
                           >
-                            {editingExId ? "Save changes" : "Add exhibition"}
+                            {exSaving ? "Saving..." : editingExId ? "Save changes" : "Add exhibition"}
                           </button>
                           {editingExId && (
-                            <button className="admin-btn" style={{ marginTop: 10, marginLeft: 8 }} onClick={resetExhibitionForm}>
+                            <button className="admin-btn" style={{ marginTop: 10, marginLeft: 8 }} disabled={exSaving} onClick={resetExhibitionForm}>
                               Cancel
                             </button>
                           )}
