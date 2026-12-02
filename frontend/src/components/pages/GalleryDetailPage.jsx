@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Navbar from "../layout/Navbar.jsx";
 import Footer from "../layout/Footer.jsx";
+import ExhibitionPoster from "../sections/ExhibitionPoster.jsx";
 import { apiGet } from "../../lib/api";
 import { adaptInstitution } from "../../lib/adapters";
+import { fetchExhibitions, formatRun } from "../../lib/exhibitions";
 import { getInitials, placeholderColor } from "../../lib/placeholder";
 import { DAYS, formatOpeningHours, formatTypeWithSubType } from "../../admin/institutionShared";
 import "./GalleryDetailPage.scss";
@@ -89,6 +91,42 @@ function Panel({ title, empty, children }) {
   );
 }
 
+// Nothing is shown until there is an exhibition to show.
+function Exhibitions({ spaceId }) {
+  const [list, setList] = useState([]);
+
+  useEffect(() => {
+    let live = true;
+    fetchExhibitions(spaceId)
+      .then((data) => live && setList(data))
+      .catch(() => {}); // the rest of the page still stands
+    return () => {
+      live = false;
+    };
+  }, [spaceId]);
+
+  if (list.length === 0) return null;
+  return (
+    <section className="gd__ex">
+      <h2 className="gd__ex-heading">Exhibition &amp; festival</h2>
+      <ul className="gd__ex-list">
+        {list.map((e) => (
+          <li key={e.id} className="gd__ex-item">
+            <ExhibitionPoster exhibition={e} />
+            <div>
+              {e.ended && <p className="gd__ex-label">Ended</p>}
+              <h3 className="gd__ex-title">{e.name}</h3>
+              <p className="gd__ex-dates">{formatRun(e.startDate, e.endDate)}</p>
+              {e.address && <p className="gd__muted">{e.address}</p>}
+              {e.description && <p className="gd__ex-text">{e.description}</p>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Detail({ gallery: g, area }) {
   // Real tags only, A to Z — the same order the directory cards use.
   const tags = [...(g.tags ?? [])].sort((a, b) => a.label.localeCompare(b.label));
@@ -155,6 +193,8 @@ function Detail({ gallery: g, area }) {
               {g.hasExhibition && <li className="gd__chip">Exhibition</li>}
             </ul>
           )}
+
+          <Exhibitions key={g.id} spaceId={g.id} />
         </div>
 
         <aside className="gd__side">

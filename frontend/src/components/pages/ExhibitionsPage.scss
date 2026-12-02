@@ -60,29 +60,6 @@
   }
 }
 
-// The whole poster is shown, never cropped: its edges carry dates and venues.
-.ex__poster {
-  aspect-ratio: 4 / 5;
-  align-self: start;
-  background: var(--sand);
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-
-  &--empty {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--cream);
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: clamp(2rem, 6vw, 5rem);
-  }
-}
-
 // A size container, so the title can be sized against its own column.
 .ex__copy {
   container-type: inline-size;

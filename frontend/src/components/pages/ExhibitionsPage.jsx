@@ -2,82 +2,21 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../layout/Navbar.jsx";
 import Footer from "../layout/Footer.jsx";
-import { apiGet } from "../../lib/api";
-import { getInitials, placeholderColor } from "../../lib/placeholder";
+import { fetchExhibitions, formatRun } from "../../lib/exhibitions";
+import Poster from "../sections/ExhibitionPoster.jsx";
 import "./ExhibitionsPage.scss";
 
 /**
  * /exhibitions — on now, coming up and ended, across every published space.
  *
  * One ruled row per exhibition, the poster swapping sides from row to row.
- * Current ones come first, soonest to finish at the top (a TBD end date counts
- * as not finished), then ended ones, latest first. An ended exhibition needs
- * a poster to be listed: without one there is nothing left to show.
+ * See fetchExhibitions for which ones are listed and in what order.
  */
-async function fetchExhibitions() {
-  const [current, past] = await Promise.all([
-    apiGet("/exhibitions", { limit: 100 }),
-    apiGet("/exhibitions", { limit: 100, scope: "past" }),
-  ]);
-  const ended = past.data
-    .filter((e) => e.images?.[0])
-    .sort((a, b) => b.endDate.localeCompare(a.endDate))
-    .map((e) => ({ ...e, ended: true }));
-  return [...current.data, ...ended];
-}
-
-// Dates are stored as midnight UTC, so they're read back in UTC. The year is
-// only spelled out when it isn't the current one.
-function formatDay(iso) {
-  const d = new Date(iso);
-  return d
-    .toLocaleDateString("en-GB", {
-      day: "numeric",
-      month: "short",
-      ...(d.getUTCFullYear() !== new Date().getFullYear() && { year: "numeric" }),
-      timeZone: "UTC",
-    })
-    .replaceAll(" ", "\u00a0"); // a date never breaks across lines
-}
-
-function formatRun(start, end) {
-  if (!start && !end) return "Dates TBD";
-  const from = start ? formatDay(start) : "TBD";
-  const to = end ? formatDay(end) : "TBD";
-  return from === to ? from : `${from} —\u00a0${to}`;
-}
 
 const pad = (n) => String(n).padStart(2, "0");
 
 // The title is sized so its longest word always fits the column (see the SCSS).
 const longestWord = (name) => Math.max(...name.split(/\s+/).map((w) => w.length));
-
-function Poster({ exhibition }) {
-  const [failed, setFailed] = useState(false);
-  const url = exhibition.images?.[0];
-  if (!url || failed) {
-    return (
-      <div
-        className="ex__poster ex__poster--empty"
-        style={{ backgroundColor: placeholderColor(exhibition.name) }}
-        aria-hidden="true"
-      >
-        {getInitials(exhibition.name)}
-      </div>
-    );
-  }
-  return (
-    <div className="ex__poster">
-      <img
-        src={url}
-        alt={`Poster for ${exhibition.name}`}
-        loading="lazy"
-        decoding="async"
-        onError={() => setFailed(true)}
-      />
-    </div>
-  );
-}
 
 function Row({ exhibition: e, index, total }) {
   return (
