@@ -93,7 +93,11 @@ describe('deactivating an exhibition recomputes hasExhibition', () => {
 
     const where = mocks.prisma.exhibition.count.mock.calls[0][0].where;
     expect(where).toMatchObject({ approvalStatus: 'APPROVED', isActive: true });
-    expect(where.endDate).toHaveProperty('gte');
+    // Ends today or later, or has no end date yet (TBD).
+    expect(where.AND[0].OR).toEqual([
+      { endDate: null },
+      { endDate: { gte: expect.any(Date) } },
+    ]);
   });
 });
 
@@ -172,7 +176,11 @@ describe('public exhibition reads agree with hasExhibition', () => {
 
     expect(res.status).toBe(200);
     const where = mocks.prisma.exhibition.findMany.mock.calls[0][0].where;
-    expect(where.endDate).toHaveProperty('gte');
+    // Ends today or later, or has no end date yet (TBD).
+    expect(where.AND[0].OR).toEqual([
+      { endDate: null },
+      { endDate: { gte: expect.any(Date) } },
+    ]);
   });
 
   it('scope=past flips the date filter for archive views', async () => {
@@ -195,6 +203,7 @@ describe('public exhibition reads agree with hasExhibition', () => {
 
     const where = mocks.prisma.exhibition.findMany.mock.calls[0][0].where;
     expect(where.endDate).toBeUndefined();
+    expect(where.AND).toBeUndefined();
   });
 });
 

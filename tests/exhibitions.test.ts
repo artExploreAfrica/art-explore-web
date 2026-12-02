@@ -153,6 +153,62 @@ describe('exhibition address (admin)', () => {
   });
 });
 
+describe('dates to be determined (admin)', () => {
+  beforeEach(() => {
+    mocks.prisma.institution.findFirst.mockResolvedValue({ id: 'inst_1' });
+    mocks.prisma.exhibition.findFirst.mockResolvedValue(exhibition);
+    mocks.prisma.exhibition.create.mockResolvedValue(exhibition);
+    mocks.prisma.exhibition.update.mockResolvedValue(exhibition);
+    mocks.prisma.exhibition.count.mockResolvedValue(1);
+    mocks.prisma.institution.update.mockResolvedValue({});
+  });
+
+  it.each([
+    ['end', { endDate: null }],
+    ['start', { startDate: null }],
+    ['both', { startDate: null, endDate: null }],
+  ])('creates with a TBD date: %s', async (_label, dates) => {
+    const res = await request(app)
+      .post('/api/v1/admin/institutions/inst_1/exhibitions')
+      .set(adminToken)
+      .send({ ...validBody, ...dates });
+
+    expect(res.status).toBe(201);
+    // Stored as null — never coerced to 1970.
+    expect(mocks.prisma.exhibition.create.mock.calls[0][0].data).toMatchObject(dates);
+  });
+
+  it('still refuses a missing date', async () => {
+    const { endDate: _endDate, ...body } = validBody;
+    const res = await request(app)
+      .post('/api/v1/admin/institutions/inst_1/exhibitions')
+      .set(adminToken)
+      .send(body);
+
+    expect(res.status).toBe(400);
+  });
+
+  it('switches a dated exhibition to TBD', async () => {
+    const res = await request(app)
+      .put('/api/v1/admin/institutions/inst_1/exhibitions/ex_1')
+      .set(adminToken)
+      .send({ endDate: null });
+
+    expect(res.status).toBe(200);
+    expect(mocks.prisma.exhibition.update.mock.calls[0][0].data.endDate).toBeNull();
+  });
+
+  it('still refuses an end date before the stored start date', async () => {
+    const res = await request(app)
+      .put('/api/v1/admin/institutions/inst_1/exhibitions/ex_1')
+      .set(adminToken)
+      .send({ endDate: '2026-06-01' });
+
+    expect(res.status).toBe(400);
+    expect(mocks.prisma.exhibition.update).not.toHaveBeenCalled();
+  });
+});
+
 describe('GET /api/v1/institutions/:id/exhibitions (public)', () => {
   it('404s for an unpublished/unapproved institution', async () => {
     mocks.prisma.institution.findFirst.mockResolvedValue(null);

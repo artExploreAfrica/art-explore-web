@@ -257,8 +257,9 @@ model Exhibition {
   institution    Institution    @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   name           String
   images         String[]
-  startDate      DateTime
-  endDate        DateTime
+  // NULL start or end date = to be determined.
+  startDate      DateTime?
+  endDate        DateTime?
   startTime      String
   endTime        String
   address        String?

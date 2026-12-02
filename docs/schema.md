@@ -118,8 +118,8 @@ Carries its own submission/approval workflow (v2), mirroring Institution.
 | `institutionId` | String (FK → Institution.id) | Parent institution (`onDelete: Cascade`) |
 | `name` | String | Exhibition title |
 | `images` | String[] | Array of S3 object URLs |
-| `startDate` | DateTime | Start date |
-| `endDate` | DateTime | End date |
+| `startDate` | DateTime? | Start date; `null` = to be determined |
+| `endDate` | DateTime? | End date; `null` = to be determined |
 | `startTime` | String | Daily start, e.g. `"10:00"` |
 | `endTime` | String | Daily end, e.g. `"18:00"` |
 | `address` | String? | Where the exhibition is held; set by admins |
@@ -136,7 +136,7 @@ Carries its own submission/approval workflow (v2), mirroring Institution.
 Indexed on `institutionId`, `startDate`, `approvalStatus`, `submittedById`, and
 `approvedById`. After any exhibition write the parent's `hasExhibition` is
 recomputed: `true` when the institution has ≥1 exhibition that is approved,
-active, and has not finished (`endDate >= today`).
+active, and has not finished (`endDate >= today`, or no end date yet).
 
 Because the date half of that rule goes stale with no write to trigger a refresh,
 `npm run recompute:exhibitions` sweeps every institution and is meant to run daily

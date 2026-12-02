@@ -43,7 +43,8 @@ async function main(): Promise<void> {
     where: {
       approvalStatus: ApprovalStatus.APPROVED,
       isActive: true,
-      endDate: { gte: startOfToday() },
+      // No end date = to be determined, so not finished.
+      OR: [{ endDate: null }, { endDate: { gte: startOfToday() } }],
     },
     _count: { _all: true },
   });
