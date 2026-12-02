@@ -191,6 +191,16 @@ export const adminApi = {
   institutionExhibitions: (institutionId: string) =>
     apiRequest(`/api/v1/admin/institutions/${institutionId}/exhibitions?scope=all`),
 
+  // home-page hero photos
+  heroSlides: () => apiRequest('/api/v1/hero-slides'),
+  uploadHeroImage: (id: string, file: File) => {
+    const form = new FormData();
+    form.append('image', file);
+    return apiRequest(`/api/v1/admin/hero-slides/${id}/image`, { method: 'POST', body: form, isFormData: true });
+  },
+  removeHeroImage: (id: string) =>
+    apiRequest(`/api/v1/admin/hero-slides/${id}/image`, { method: 'DELETE' }),
+
   // enquiries — contact-form messages ("Reach out" / "Learn more")
   enquiries: (status: "NEW" | "HANDLED", page = 1) =>
     apiRequest(`/api/v1/admin/enquiries?status=${status}&page=${page}`),

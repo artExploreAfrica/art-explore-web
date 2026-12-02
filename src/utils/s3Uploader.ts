@@ -75,6 +75,33 @@ export const uploadExhibitionImage = async (
 };
 
 /**
+ * Uploads a home-page hero photo to S3 under `hero/{slideId}/...` and returns
+ * the public URL. Used by POST /api/v1/admin/hero-slides/:id/image.
+ */
+export const uploadHeroImage = async (slideId: string, file: UploadableFile): Promise<string> => {
+  if (!ALLOWED_MIME.has(file.mimetype)) {
+    throw new AppError(
+      `Unsupported image type "${file.mimetype}". Allowed: JPEG, PNG, WEBP, GIF.`,
+      400,
+    );
+  }
+
+  const ext = extname(file.originalname) || `.${file.mimetype.split('/')[1]}`;
+  const key = `hero/${slideId}/${randomUUID()}${ext}`;
+
+  await s3.send(
+    new PutObjectCommand({
+      Bucket: S3_BUCKET,
+      Key: key,
+      Body: file.buffer,
+      ContentType: file.mimetype,
+    }),
+  );
+
+  return `https://${S3_BUCKET}.s3.${S3_REGION}.amazonaws.com/${key}`;
+};
+
+/**
  * Best-effort delete of an S3 object given its public URL. Swallows errors so
  * removing a DB image reference never fails because of S3.
  */

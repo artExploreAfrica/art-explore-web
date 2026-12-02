@@ -1,5 +1,7 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { SLIDES } from "../../data/heroSlides";
+import { apiGet } from "../../lib/api";
 import "./HeroTypographic.scss";
 
 // ─────────────────────────────────────────────────────────────
@@ -19,57 +21,6 @@ import "./HeroTypographic.scss";
 const SLIDE_S = 6;   // seconds a slide stays on screen
 const PUSH_S = 0.9;  // seconds the push transition takes
 const SWIPE_PX = 50;
-
-// Headline: three lines. `accent` is set in Instrument Serif Italic at
-// the end of the third line.
-const SLIDES = [
-  {
-    id: "discover",
-    eyebrow: "01 — Lagos Art District",
-    lines: ["Discover", "Art & Cultural", "Spaces"],
-    accent: "in Lagos",
-    desc: "From the landmark institutions of Victoria Island to the raw creative energy of Yaba — every gallery, studio and exhibition space, mapped and ready to explore.",
-    cta: [
-      { label: "Open Map", to: "/map", solid: true },
-      { label: "Browse Spaces", to: "/galleries", solid: false, arrow: true },
-    ],
-    bg: "/images/hero/quintessence.jpg",
-    bgPos: "50% 40%",
-  },
-  {
-    id: "wunika",
-    eyebrow: "02 — Featured Space",
-    lines: ["Featured Space", "Wunika", ""],
-    accent: "in Lagos",
-    desc: "Contemporary art, craft and culture — Wunika's creative studio is an unmissable destination at the heart of Lagos.",
-    cta: [
-      { label: "Visit Space", to: "/galleries", solid: true },
-      { label: "All Spaces", to: "/galleries", solid: false, arrow: true },
-    ],
-    bg: "/images/hero/smo.jpg",
-    bgPos: "50% 55%",
-  },
-  {
-    id: "biennial",
-    eyebrow: "03 — Now Showing",
-    lines: ["Go Check Out", "The Biennial", ""],
-    accent: "at Eko Atlantic",
-    desc: "The Lagos Biennial brings together artists from across Africa and the diaspora at a landmark pavilion on Eko Atlantic, Victoria Island.",
-    cta: [
-      { label: "Find Out More", to: "/galleries", solid: true },
-      { label: "Browse Spaces", to: "/galleries", solid: false, arrow: true },
-    ],
-    bg: "/images/hero/tiwani.webp",
-    bgPos: "50% 50%",
-  },
-  {
-    id: "tags",
-    eyebrow: "04 — Browse by Category",
-    // lines, desc and cta are filled in from the tag picked for this visit
-    bg: "/images/hero/ko-art-space.webp",
-    bgPos: "50% 45%",
-  },
-];
 
 const TAGS = [
   { label: "Women-Owned",          query: "WOMEN_OWNED" },
@@ -118,6 +69,41 @@ function buildSlides(tag) {
   );
 }
 
+// Photos an admin chose, by slide id. The last known ones are kept in the
+// browser so a returning visitor doesn't see the default photo first.
+const PHOTOS_KEY = "ae-hero-photos";
+
+function rememberedPhotos() {
+  try {
+    return JSON.parse(localStorage.getItem(PHOTOS_KEY)) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function useHeroPhotos() {
+  const [photos, setPhotos] = useState(rememberedPhotos);
+  useEffect(() => {
+    let live = true;
+    apiGet("/hero-slides")
+      .then((res) => {
+        if (!live) return;
+        const map = Object.fromEntries(res.data.map((s) => [s.id, s.imageUrl]));
+        setPhotos(map);
+        try {
+          localStorage.setItem(PHOTOS_KEY, JSON.stringify(map));
+        } catch {
+          // Storage is off; the photos just load fresh each time.
+        }
+      })
+      .catch(() => {}); // the photos already showing stay
+    return () => {
+      live = false;
+    };
+  }, []);
+  return photos;
+}
+
 // ── Headline fitting ──────────────────────────────────────────
 // Lines never wrap on desktop: if the longest line is wider than the
 // space, the whole headline shrinks evenly (--fit < 1). On phones the
@@ -146,6 +132,8 @@ const ArrowIcon = ({ flip = false }) => (
 export default function HeroTypographic() {
   const [slides] = useState(() => buildSlides(TAGS[pickTag()]));
   const n = slides.length;
+  const photos = useHeroPhotos();
+  const [failed, setFailed] = useState({}); // photo URLs that didn't load
 
   // idx: slide on screen · prev: slide being pushed out · dir: 1 = next, -1 = back
   // run: bumps on every change (restarts the progress bar)
@@ -232,6 +220,7 @@ export default function HeroTypographic() {
       {slides.map((s, i) => {
         const Heading = i === 0 ? "h1" : "h2";
         const onScreen = i === nav.idx;
+        const custom = failed[photos[s.id]] ? null : photos[s.id];
         return (
           <article
             key={s.id}
@@ -244,9 +233,11 @@ export default function HeroTypographic() {
           >
             <img
               className="ht__img"
-              src={s.bg}
+              src={custom ?? s.bg}
               alt=""
-              style={{ objectPosition: s.bgPos }}
+              // bgPos frames the default photo; an admin's photo is centred.
+              style={{ objectPosition: custom ? "50% 50%" : s.bgPos }}
+              onError={() => custom && setFailed((f) => ({ ...f, [custom]: true }))}
               loading={i === 0 ? "eager" : "lazy"}
               fetchPriority={i === 0 ? "high" : "auto"}
               decoding="async"

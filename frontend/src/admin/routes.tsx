@@ -8,6 +8,7 @@ import { InstitutionsPage } from './pages/InstitutionsPage';
 import { SubmissionsPage } from './pages/SubmissionsPage';
 import { EnquiriesPage } from './pages/EnquiriesPage';
 import { SubmitInstitutionPage } from './pages/SubmitInstitutionPage';
+import { HeroPage } from './pages/HeroPage';
 import { TagsPage } from './pages/TagsPage';
 import { SubcategoriesPage } from './pages/SubcategoriesPage';
 import { UsersPage } from './pages/UsersPage';
@@ -33,6 +34,7 @@ export function AdminRoutes() {
         <Route path="submit" element={<SubmitInstitutionPage />} />
         <Route path="submissions" element={<SubmissionsPage />} />
         <Route path="enquiries" element={<EnquiriesPage />} />
+        <Route path="hero" element={<HeroPage />} />
         <Route path="tags" element={<TagsPage />} />
         <Route path="subcategories" element={<SubcategoriesPage />} />
 
