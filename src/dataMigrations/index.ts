@@ -1,4 +1,5 @@
 import { applyTags } from '../../scripts/tags-2026-11';
+import { attachExhibitionPosters } from './exhibitionPosters';
 import { DataMigration } from './runner';
 
 /**
@@ -19,5 +20,10 @@ export const DATA_MIGRATIONS: readonly DataMigration[] = [
         warnings: missing.map((m) => `space not found, skipped — ${m}`),
       };
     },
+  },
+  {
+    // The posters collected for the Exhibition & festival page, uploaded to S3.
+    name: '2026-12-exhibition-posters',
+    run: attachExhibitionPosters,
   },
 ];
