@@ -261,6 +261,10 @@ describe('hasExhibition recompute', () => {
       isActive: true,
     });
     // A finished exhibition must stop counting, so the window is bounded by date.
-    expect(where.endDate.gte).toBeInstanceOf(Date);
+    // Ends today or later, or has no end date yet (TBD).
+    expect(where.AND[0].OR).toEqual([
+      { endDate: null },
+      { endDate: { gte: expect.any(Date) } },
+    ]);
   });
 });

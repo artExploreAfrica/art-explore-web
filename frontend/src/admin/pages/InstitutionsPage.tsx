@@ -81,8 +81,9 @@ interface Exhibition {
   id: string;
   // Prisma calls this `name`, not `title`.
   name: string;
-  startDate?: string;
-  endDate?: string;
+  // null = to be determined (TBD).
+  startDate?: string | null;
+  endDate?: string | null;
   startTime?: string;
   endTime?: string;
   address?: string | null;
@@ -127,7 +128,9 @@ function formatDate(value: string): string {
 const emptyExhibitionForm = {
   name: "",
   startDate: "",
+  startTbd: false,
   endDate: "",
+  endTbd: false,
   startTime: "10:00",
   endTime: "18:00",
   address: "",
@@ -297,8 +300,8 @@ export function InstitutionsPage() {
   const [manageId, setManageId] = useState<string | null>(null);
   const [exhibitions, setExhibitions] = useState<Exhibition[]>([]);
   const [exLoading, setExLoading] = useState(false);
-  // Matches createExhibitionSchema: name (not title) + both dates AND both
-  // times are required. The times are pre-filled with a sane default so the
+  // Matches createExhibitionSchema: name (not title) + both dates (or TBD) AND
+  // both times are required. The times are pre-filled with a sane default so the
   // common case is one field of typing, not four.
   const [exForm, setExForm] = useState(emptyExhibitionForm);
   // Set while the form is editing an existing exhibition rather than adding one.
@@ -676,7 +679,9 @@ export function InstitutionsPage() {
     setExForm({
       name: ex.name,
       startDate: ex.startDate ? formatDate(ex.startDate) : "",
+      startTbd: !ex.startDate,
       endDate: ex.endDate ? formatDate(ex.endDate) : "",
+      endTbd: !ex.endDate,
       startTime: ex.startTime ?? "",
       endTime: ex.endTime ?? "",
       address: ex.address ?? "",
@@ -703,8 +708,8 @@ export function InstitutionsPage() {
     try {
       const data = {
         name: exForm.name.trim(),
-        startDate: exForm.startDate,
-        endDate: exForm.endDate,
+        startDate: exForm.startTbd ? null : exForm.startDate,
+        endDate: exForm.endTbd ? null : exForm.endDate,
         startTime: exForm.startTime,
         endTime: exForm.endTime,
         // null, not undefined, so emptying the field on edit clears the address.
@@ -1534,9 +1539,7 @@ export function InstitutionsPage() {
                               {exhibitions.map((ex) => (
                                 <li key={ex.id} style={{ marginBottom: 4 }}>
                                   {ex.name}{" "}
-                                  {ex.startDate
-                                    ? `(${formatDate(ex.startDate)}${ex.endDate ? ` – ${formatDate(ex.endDate)}` : ""})`
-                                    : ""}{" "}
+                                  ({ex.startDate ? formatDate(ex.startDate) : "TBD"} – {ex.endDate ? formatDate(ex.endDate) : "TBD"}){" "}
                                   {ex.approvalStatus && ex.approvalStatus !== "APPROVED" && (
                                     <span className="admin-badge admin-badge-neutral">{ex.approvalStatus}</span>
                                   )}{" "}
@@ -1561,11 +1564,27 @@ export function InstitutionsPage() {
                             <div />
                             <div className="admin-form-row">
                               <label>Start date</label>
-                              <input type="date" value={exForm.startDate} onChange={(e) => setExForm({ ...exForm, startDate: e.target.value })} />
+                              <input type="date" disabled={exForm.startTbd} value={exForm.startDate} onChange={(e) => setExForm({ ...exForm, startDate: e.target.value })} />
+                              <label style={{ marginTop: 6, marginBottom: 0 }}>
+                                <input
+                                  type="checkbox"
+                                  checked={exForm.startTbd}
+                                  onChange={(e) => setExForm({ ...exForm, startTbd: e.target.checked, startDate: "" })}
+                                />
+                                TBD (to be determined)
+                              </label>
                             </div>
                             <div className="admin-form-row">
                               <label>End date</label>
-                              <input type="date" value={exForm.endDate} onChange={(e) => setExForm({ ...exForm, endDate: e.target.value })} />
+                              <input type="date" disabled={exForm.endTbd} value={exForm.endDate} onChange={(e) => setExForm({ ...exForm, endDate: e.target.value })} />
+                              <label style={{ marginTop: 6, marginBottom: 0 }}>
+                                <input
+                                  type="checkbox"
+                                  checked={exForm.endTbd}
+                                  onChange={(e) => setExForm({ ...exForm, endTbd: e.target.checked, endDate: "" })}
+                                />
+                                TBD (to be determined)
+                              </label>
                             </div>
                             <div />
                             <div className="admin-form-row">
@@ -1576,7 +1595,6 @@ export function InstitutionsPage() {
                               <label>Closing time</label>
                               <input type="time" value={exForm.endTime} onChange={(e) => setExForm({ ...exForm, endTime: e.target.value })} />
                             </div>
-                            <div />
                             <div className="admin-form-row admin-form-span-2">
                               <label>Address (optional)</label>
                               <input maxLength={300} value={exForm.address} onChange={(e) => setExForm({ ...exForm, address: e.target.value })} />
@@ -1585,7 +1603,11 @@ export function InstitutionsPage() {
                           <button
                             className="admin-btn admin-btn-primary"
                             style={{ marginTop: 10 }}
-                            disabled={!exForm.name.trim() || !exForm.startDate || !exForm.endDate}
+                            disabled={
+                              !exForm.name.trim() ||
+                              (!exForm.startDate && !exForm.startTbd) ||
+                              (!exForm.endDate && !exForm.endTbd)
+                            }
                             onClick={() => handleSaveExhibition(item.id)}
                           >
                             {editingExId ? "Save changes" : "Add exhibition"}

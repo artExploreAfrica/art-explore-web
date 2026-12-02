@@ -28,13 +28,18 @@ const exhibitionFields = z.object({
   description: z.string().optional(),
 });
 
-/** Admin create/update also take an address; the submission schemas don't. */
+/**
+ * Admin create/update also take an address, and `null` for a date that is still
+ * to be determined. The submission schemas allow neither.
+ */
 const adminExhibitionFields = exhibitionFields.extend({
+  startDate: z.coerce.date().nullable(),
+  endDate: z.coerce.date().nullable(),
   address: z.string().trim().max(300).nullable().optional(),
 });
 
 export const createExhibitionSchema = adminExhibitionFields.refine(
-  (data) => data.endDate >= data.startDate,
+  (data) => !data.startDate || !data.endDate || data.endDate >= data.startDate,
   endNotBeforeStart,
 );
 
@@ -49,8 +54,7 @@ export const updateExhibitionSchema = adminExhibitionFields
     message: 'At least one field must be provided to update',
   })
   .refine(
-    (data) =>
-      data.startDate === undefined || data.endDate === undefined || data.endDate >= data.startDate,
+    (data) => !data.startDate || !data.endDate || data.endDate >= data.startDate,
     endNotBeforeStart,
   );
 

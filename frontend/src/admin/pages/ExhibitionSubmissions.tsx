@@ -7,8 +7,8 @@ interface ExhibitionSubmission {
   name: string;
   description?: string | null;
   link?: string | null;
-  startDate: string;
-  endDate: string;
+  startDate: string | null;
+  endDate: string | null;
   startTime: string;
   endTime: string;
   notes?: string | null;
@@ -110,7 +110,7 @@ export function ExhibitionSubmissions() {
                   </td>
                   <td>{item.institution?.name ?? "—"}</td>
                   <td>
-                    {day(item.startDate)} – {day(item.endDate)}
+                    {item.startDate ? day(item.startDate) : "TBD"} – {item.endDate ? day(item.endDate) : "TBD"}
                     <div className="admin-table-sub">
                       {item.startTime}–{item.endTime}
                     </div>

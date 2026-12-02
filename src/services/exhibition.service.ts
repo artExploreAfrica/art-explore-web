@@ -51,11 +51,19 @@ const startOfToday = (): Date => {
   return today;
 };
 
+/**
+ * Not finished: ends today or later, or its end is still to be determined.
+ * Wrapped in AND so it can be spread next to another `OR` (e.g. search).
+ */
+const notFinishedWhere = (): Prisma.ExhibitionWhereInput => ({
+  AND: [{ OR: [{ endDate: null }, { endDate: { gte: startOfToday() } }] }],
+});
+
 /** An exhibition the public should currently see: approved, active, not finished. */
 export const liveExhibitionWhere = (): Prisma.ExhibitionWhereInput => ({
   approvalStatus: ApprovalStatus.APPROVED,
   isActive: true,
-  endDate: { gte: startOfToday() },
+  ...notFinishedWhere(),
 });
 
 /**
@@ -239,9 +247,9 @@ export const updateMine = async (
 
   // A partial update supplying only one date is checked against the stored
   // value, so the merged range can never end up inverted.
-  const startDate = input.startDate ?? current.startDate;
-  const endDate = input.endDate ?? current.endDate;
-  if (endDate < startDate) {
+  const startDate = input.startDate === undefined ? current.startDate : input.startDate;
+  const endDate = input.endDate === undefined ? current.endDate : input.endDate;
+  if (startDate && endDate && endDate < startDate) {
     throw new AppError('endDate must be on or after startDate', 400);
   }
 
@@ -465,7 +473,7 @@ const scopeWhere = (scope: ExhibitionScope): Prisma.ExhibitionWhereInput => {
       return {};
     case 'live':
     default:
-      return { endDate: { gte: startOfToday() } };
+      return notFinishedWhere();
   }
 };
 
@@ -583,7 +591,7 @@ export const listPublic = async (
         },
       },
       // Soonest-ending first: what is about to close is the most useful thing
-      // to surface on a "what's on" screen.
+      // to surface on a "what's on" screen. TBD ends sort last (Postgres NULLs).
       orderBy: [{ endDate: 'asc' }, { startDate: 'asc' }],
       skip: (page - 1) * limit,
       take: limit,
@@ -639,9 +647,9 @@ export const update = async (
 
   // A partial update supplying only one date is validated against the stored
   // value, so the merged range can never end up inverted.
-  const startDate = input.startDate ?? current.startDate;
-  const endDate = input.endDate ?? current.endDate;
-  if (endDate < startDate) {
+  const startDate = input.startDate === undefined ? current.startDate : input.startDate;
+  const endDate = input.endDate === undefined ? current.endDate : input.endDate;
+  if (startDate && endDate && endDate < startDate) {
     throw new AppError('endDate must be on or after startDate', 400);
   }
 
