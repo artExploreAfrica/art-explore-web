@@ -1402,12 +1402,12 @@ export function InstitutionsPage() {
                           </button>
                           {!item.isPublished && (
                             <button
-                              className="admin-icon-btn"
-                              title="Publish"
+                              className="admin-btn admin-btn-sm admin-btn-primary"
                               disabled={busyId === item.id}
                               onClick={() => handlePublish(item.id)}
                             >
-                              <CheckCircle2 size={15} />
+                              <CheckCircle2 size={13} />
+                              Publish
                             </button>
                           )}
                           <button
