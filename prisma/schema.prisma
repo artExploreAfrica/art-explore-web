@@ -261,6 +261,7 @@ model Exhibition {
   endDate        DateTime
   startTime      String
   endTime        String
+  address        String?
   link           String?
   description    String?
 

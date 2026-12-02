@@ -85,6 +85,7 @@ interface Exhibition {
   endDate?: string;
   startTime?: string;
   endTime?: string;
+  address?: string | null;
   approvalStatus?: string;
   isActive?: boolean;
   [key: string]: any;
@@ -122,6 +123,15 @@ function formatDate(value: string): string {
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? value : d.toISOString().slice(0, 10);
 }
+
+const emptyExhibitionForm = {
+  name: "",
+  startDate: "",
+  endDate: "",
+  startTime: "10:00",
+  endTime: "18:00",
+  address: "",
+};
 
 /**
  * The image contract, in one place.
@@ -290,13 +300,9 @@ export function InstitutionsPage() {
   // Matches createExhibitionSchema: name (not title) + both dates AND both
   // times are required. The times are pre-filled with a sane default so the
   // common case is one field of typing, not four.
-  const [exForm, setExForm] = useState({
-    name: "",
-    startDate: "",
-    endDate: "",
-    startTime: "10:00",
-    endTime: "18:00",
-  });
+  const [exForm, setExForm] = useState(emptyExhibitionForm);
+  // Set while the form is editing an existing exhibition rather than adding one.
+  const [editingExId, setEditingExId] = useState<string | null>(null);
   const [uploadTargetId, setUploadTargetId] = useState<string | null>(null);
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -660,7 +666,25 @@ export function InstitutionsPage() {
     setUploadError(null);
   }
 
+  function resetExhibitionForm() {
+    setEditingExId(null);
+    setExForm(emptyExhibitionForm);
+  }
+
+  function startEditExhibition(ex: Exhibition) {
+    setEditingExId(ex.id);
+    setExForm({
+      name: ex.name,
+      startDate: ex.startDate ? formatDate(ex.startDate) : "",
+      endDate: ex.endDate ? formatDate(ex.endDate) : "",
+      startTime: ex.startTime ?? "",
+      endTime: ex.endTime ?? "",
+      address: ex.address ?? "",
+    });
+  }
+
   function toggleManage(id: string) {
+    resetExhibitionForm();
     if (manageId === id) {
       setManageId(null);
       return;
@@ -674,17 +698,21 @@ export function InstitutionsPage() {
       .finally(() => setExLoading(false));
   }
 
-  async function handleAddExhibition(institutionId: string) {
+  async function handleSaveExhibition(institutionId: string) {
     setError(null);
     try {
-      await adminApi.createExhibition(institutionId, {
+      const data = {
         name: exForm.name.trim(),
         startDate: exForm.startDate,
         endDate: exForm.endDate,
         startTime: exForm.startTime,
         endTime: exForm.endTime,
-      });
-      setExForm({ name: "", startDate: "", endDate: "", startTime: "10:00", endTime: "18:00" });
+        // null, not undefined, so emptying the field on edit clears the address.
+        address: exForm.address.trim() || null,
+      };
+      if (editingExId) await adminApi.updateExhibition(institutionId, editingExId, data);
+      else await adminApi.createExhibition(institutionId, data);
+      resetExhibitionForm();
       const result = await adminApi.institutionExhibitions(institutionId);
       setExhibitions(result.data || result);
     } catch (err: any) {
@@ -696,6 +724,7 @@ export function InstitutionsPage() {
     if (!confirm("Delete this exhibition?")) return;
     try {
       await adminApi.deleteExhibition(institutionId, exhibitionId);
+      if (editingExId === exhibitionId) resetExhibitionForm();
       const result = await adminApi.institutionExhibitions(institutionId);
       setExhibitions(result.data || result);
     } catch (err: any) {
@@ -1511,17 +1540,22 @@ export function InstitutionsPage() {
                                   {ex.approvalStatus && ex.approvalStatus !== "APPROVED" && (
                                     <span className="admin-badge admin-badge-neutral">{ex.approvalStatus}</span>
                                   )}{" "}
+                                  <button className="admin-btn admin-btn-sm" onClick={() => startEditExhibition(ex)}>
+                                    <Pencil size={12} />
+                                    Edit
+                                  </button>{" "}
                                   <button className="admin-btn admin-btn-sm admin-btn-danger" onClick={() => handleDeleteExhibition(item.id, ex.id)}>
                                     <Trash2 size={12} />
                                     Delete
                                   </button>
+                                  {ex.address && <span className="admin-table-sub">{ex.address}</span>}
                                 </li>
                               ))}
                             </ul>
                           )}
                           <div className="admin-form-grid-3" style={{ marginTop: 10 }}>
                             <div className="admin-form-row admin-form-span-2">
-                              <label>New exhibition name</label>
+                              <label>{editingExId ? "Edit exhibition name" : "New exhibition name"}</label>
                               <input value={exForm.name} onChange={(e) => setExForm({ ...exForm, name: e.target.value })} />
                             </div>
                             <div />
@@ -1542,15 +1576,25 @@ export function InstitutionsPage() {
                               <label>Closing time</label>
                               <input type="time" value={exForm.endTime} onChange={(e) => setExForm({ ...exForm, endTime: e.target.value })} />
                             </div>
+                            <div />
+                            <div className="admin-form-row admin-form-span-2">
+                              <label>Address (optional)</label>
+                              <input maxLength={300} value={exForm.address} onChange={(e) => setExForm({ ...exForm, address: e.target.value })} />
+                            </div>
                           </div>
                           <button
                             className="admin-btn admin-btn-primary"
                             style={{ marginTop: 10 }}
                             disabled={!exForm.name.trim() || !exForm.startDate || !exForm.endDate}
-                            onClick={() => handleAddExhibition(item.id)}
+                            onClick={() => handleSaveExhibition(item.id)}
                           >
-                            Add exhibition
+                            {editingExId ? "Save changes" : "Add exhibition"}
                           </button>
+                          {editingExId && (
+                            <button className="admin-btn" style={{ marginTop: 10, marginLeft: 8 }} onClick={resetExhibitionForm}>
+                              Cancel
+                            </button>
+                          )}
                         </td>
                       </tr>
                     )}
