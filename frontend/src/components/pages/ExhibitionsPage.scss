@@ -1,0 +1,168 @@
+@use '../../styles/brand' as *;
+
+// ─────────────────────────────────────────────────────────────
+// /exhibitions — ruled rows, poster and copy swapping sides.
+//
+// Cream ground, ink type, terracotta label and link (5.0:1 on
+// cream). Desktop starts with the poster on the left; phones keep
+// two equal columns and start with it on the right.
+// ─────────────────────────────────────────────────────────────
+
+.ex {
+  background: var(--cream);
+  padding: clamp(24px, 4vh, 48px) var(--page-pad) clamp(56px, 9vh, 112px);
+}
+
+.ex__head { padding: clamp(16px, 4vh, 56px) 0 clamp(28px, 5vh, 56px); }
+
+.ex__eyebrow {
+  @include eyebrow;
+  margin-bottom: clamp(14px, 2vh, 22px);
+}
+
+.ex__eyebrow-rule { @include eyebrow-rule; }
+
+.ex__heading {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2.1rem, 5.6vw, 4.4rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin-bottom: clamp(14px, 2vh, 22px);
+}
+
+.ex__lede {
+  font-size: clamp(0.95rem, 1.1vw, 1.05rem);
+  line-height: 1.7;
+  color: var(--text-muted);
+  max-width: 52ch;
+}
+
+.ex__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ex__row {
+  display: grid;
+  grid-template-columns: 26% minmax(0, 1fr);
+  column-gap: 5%;
+  padding: clamp(14px, 2vw, 28px) 0 clamp(20px, 3vw, 44px);
+  border-top: 2px solid var(--control-border);
+
+  &:nth-child(even) {
+    grid-template-columns: minmax(0, 1fr) 26%;
+
+    .ex__poster { order: 1; }
+  }
+}
+
+// A size container, so the title can be sized against its own column.
+.ex__copy {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ex__label {
+  font-family: var(--font-body);
+  font-stretch: 125%;
+  font-size: clamp(0.68rem, 0.9vw, 0.8rem);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--terracotta);
+}
+
+.ex__title,
+.ex__dates {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+// Sized so the longest word (--longest letters) stays inside the column.
+.ex__title {
+  font-size: min(clamp(1.7rem, 5.4vw, 5rem), calc(100cqi / (var(--longest) * 0.8)));
+  line-height: 0.98;
+  overflow-wrap: anywhere;
+}
+
+.ex__address {
+  margin-top: 12px;
+  font-family: var(--font-body);
+  font-size: clamp(0.9rem, 1.25vw, 1.1rem);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.ex__foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 24px;
+}
+
+.ex__dates {
+  font-size: clamp(1.1rem, 2.9vw, 2.6rem);
+  line-height: 1.05;
+}
+
+.ex__link {
+  @include text-link;
+  flex: none;
+  font-family: var(--font-body);
+  font-size: clamp(0.85rem, 1.1vw, 1rem);
+  font-weight: 600;
+}
+
+// ── States ─────────────────────────────────────────────────
+.ex__notice {
+  max-width: 48ch;
+  margin: clamp(32px, 8vh, 96px) auto;
+  text-align: center;
+  line-height: 1.7;
+  color: var(--text-muted);
+}
+
+.ex__btn {
+  @include btn-primary;
+  margin-top: 20px;
+}
+
+.ex__sk {
+  @include skeleton;
+  display: block;
+
+  &--label { width: 40%; height: 0.8rem; }
+  &--title { width: 85%; height: clamp(3rem, 9vw, 8rem); }
+  &--dates { width: 50%; height: clamp(1.2rem, 2.9vw, 2.6rem); }
+}
+
+// ── Phones ─────────────────────────────────────────────────
+@media (max-width: 768px) {
+  .ex__row,
+  .ex__row:nth-child(even) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 14px;
+  }
+
+  .ex__row .ex__poster { order: 1; }
+  .ex__row:nth-child(even) .ex__poster { order: 0; }
+
+  .ex__copy { gap: 10px; }
+  .ex__address { margin-top: 8px; }
+
+  .ex__foot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

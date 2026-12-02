@@ -150,6 +150,64 @@
   padding: 4px 10px;
 }
 
+// ── Exhibitions ────────────────────────────────────────────
+.gd__ex {
+  border-top: 2px solid var(--control-border);
+  padding-top: clamp(18px, 2.4vw, 28px);
+}
+
+.gd__ex-heading {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin: 0 0 clamp(16px, 2.2vw, 24px);
+}
+
+.gd__ex-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(20px, 3vw, 32px);
+}
+
+.gd__ex-item {
+  display: grid;
+  grid-template-columns: minmax(110px, 34%) minmax(0, 1fr);
+  gap: clamp(14px, 2.4vw, 28px);
+}
+
+.gd__ex-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--terracotta);
+}
+
+.gd__ex-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.15rem, 2.4vw, 1.8rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+
+.gd__ex-dates {
+  margin: 8px 0 6px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.gd__ex-text { margin-top: 8px; line-height: 1.6; }
+
 // ── Fact panels ────────────────────────────────────────────
 .gd__panel {
   background: var(--sand);

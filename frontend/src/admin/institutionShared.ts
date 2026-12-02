@@ -83,6 +83,20 @@ export function formatInstitutionType(type: string): string {
 /** Mirrors MAX_IMAGE_BYTES in src/middleware/upload.ts — keep the two in step. */
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
+/** Reject oversized or non-image files here rather than via a 413 round-trip. */
+export function imageFileError(file: File): string | null {
+  if (!file.type.startsWith("image/")) {
+    return `"${file.name}" is not an image (${file.type || "unknown type"}).`;
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    return (
+      `"${file.name}" is ${(file.size / 1024 / 1024).toFixed(1)} MB — the limit is ` +
+      `${MAX_IMAGE_BYTES / 1024 / 1024} MB.`
+    );
+  }
+  return null;
+}
+
 /**
  * Opening hours, keyed by JavaScript day index so the client can index it with
  * `Date.prototype.getDay()`. `null` for a day means closed. A day that is

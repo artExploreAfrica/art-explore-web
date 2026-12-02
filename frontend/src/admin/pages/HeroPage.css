@@ -1,0 +1,44 @@
+.hero-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: var(--ae-sp-5);
+  margin-top: var(--ae-sp-4);
+}
+
+.hero-card {
+  background: var(--ae-white);
+  border: 1px solid var(--ae-border);
+  border-radius: var(--ae-radius);
+  overflow: hidden;
+}
+
+.hero-card-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--ae-surface);
+}
+
+.hero-card-body { padding: var(--ae-sp-4); }
+
+.hero-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hero-card-title {
+  margin: 6px 0 var(--ae-sp-4);
+  color: var(--ae-muted);
+  font-size: var(--ae-fs-base);
+}
+
+.hero-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* The file input covers the whole button, so it also takes keyboard focus. */
+.hero-card-pick { position: relative; overflow: hidden; }
+.hero-card-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.hero-card-pick:focus-within { outline: 2px solid var(--ae-text); outline-offset: 2px; }
+.hero-card-pick.is-disabled { opacity: 0.6; }

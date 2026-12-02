@@ -141,9 +141,9 @@ export default function Navbar() {
               <ChevronDown size={11} className="nav-chevron" aria-hidden="true" />
             </button>
             <ul className="nav-dropdown" aria-label="Spaces pages">
-              {/* Routes to be refined when Featured / Exhibitions pages are built */}
+              {/* Route to be refined when the Featured page is built */}
               <li><Link to="/galleries" onClick={closeAll}>Featured Space</Link></li>
-              <li><Link to="/galleries" onClick={closeAll}>Exhibitions</Link></li>
+              <li><Link to="/exhibitions" onClick={closeAll}>Exhibition &amp; Festival</Link></li>
               <li><Link to="/galleries" onClick={closeAll}>All Spaces</Link></li>
             </ul>
           </li>

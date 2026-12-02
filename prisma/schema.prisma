@@ -98,6 +98,7 @@ enum TargetModel {
   EXHIBITION
   REVIEW
   ENQUIRY
+  HERO_SLIDE
 }
 
 // Why a visitor wrote in through the home-page contact form.
@@ -354,6 +355,15 @@ model Enquiry {
   updatedAt    DateTime      @updatedAt
 
   @@index([status, createdAt])
+}
+
+// A photo an admin chose for one of the home page's hero slides. The slides and
+// their default photos live in the website's code; `id` is the slide's key there
+// (see HERO_SLIDE_IDS). No row = the default photo.
+model HeroSlide {
+  id        String   @id
+  imageUrl  String
+  updatedAt DateTime @updatedAt
 }
 
 // Ledger of one-off data scripts (src/dataMigrations) that have been applied to

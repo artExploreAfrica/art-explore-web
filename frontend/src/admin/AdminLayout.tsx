@@ -3,6 +3,7 @@ import { NavLink, Outlet } from "react-router-dom";
 import {
   LayoutDashboard,
   Building2,
+  Images,
   Inbox,
   Mail,
   Tag,
@@ -24,6 +25,7 @@ interface NavItem {
 const baseNavItems: NavItem[] = [
   { to: "/admin", label: "Dashboard", end: true, icon: LayoutDashboard },
   { to: "/admin/institutions", label: "Institutions", icon: Building2 },
+  { to: "/admin/hero", label: "Homepage hero", icon: Images },
   { to: "/admin/submissions", label: "Submissions", icon: Inbox },
   { to: "/admin/enquiries", label: "Enquiries", icon: Mail },
   { to: "/admin/tags", label: "Tags", icon: Tag },

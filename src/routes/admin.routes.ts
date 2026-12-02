@@ -7,6 +7,7 @@ import * as adminTagController from '../controllers/adminTag.controller';
 import * as auditController from '../controllers/audit.controller';
 import * as dashboardController from '../controllers/dashboard.controller';
 import * as enquiryController from '../controllers/enquiry.controller';
+import * as heroSlideController from '../controllers/heroSlide.controller';
 import * as reviewController from '../controllers/review.controller';
 import * as userController from '../controllers/user.controller';
 import { authenticate } from '../middleware/authenticate';
@@ -42,6 +43,7 @@ import {
 } from '../validators/submission.validator';
 import { auditLogQuerySchema } from '../validators/audit.validator';
 import { listEnquiriesQuerySchema, updateEnquirySchema } from '../validators/enquiry.validator';
+import { heroSlideParamsSchema } from '../validators/heroSlide.validator';
 import { listReviewSubmissionsQuerySchema } from '../validators/review.validator';
 import { createUserSchema, listUsersQuerySchema } from '../validators/user.validator';
 
@@ -1440,6 +1442,56 @@ router.get(
   roleGuard(Role.SUPER_ADMIN),
   validate({ query: auditLogQuerySchema }),
   auditController.list,
+);
+
+/**
+ * @swagger
+ * /api/v1/admin/hero-slides/{id}/image:
+ *   post:
+ *     summary: Upload the photo for a home-page hero slide (replaces the current one)
+ *     tags: [Hero slides]
+ *     security: [{ BearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string, enum: [discover, wunika, biennial, tags] }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               image: { type: string, format: binary }
+ *     responses:
+ *       201: { description: Image uploaded }
+ *       400: { description: No/invalid file or unknown slide }
+ *   delete:
+ *     summary: Go back to the slide's default photo
+ *     tags: [Hero slides]
+ *     security: [{ BearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string, enum: [discover, wunika, biennial, tags] }
+ *     responses:
+ *       200: { description: Image removed }
+ *       404: { description: The slide already uses its default photo }
+ */
+router.post(
+  '/hero-slides/:id/image',
+  isAdmin,
+  validate({ params: heroSlideParamsSchema }),
+  uploadImage,
+  heroSlideController.uploadImageHandler,
+);
+router.delete(
+  '/hero-slides/:id/image',
+  isAdmin,
+  validate({ params: heroSlideParamsSchema }),
+  heroSlideController.removeImageHandler,
 );
 
 export default router;

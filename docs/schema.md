@@ -187,6 +187,18 @@ Indexed on `actorId`, `(targetModel, targetId)`, and `timestamp`.
 
 ---
 
+### HeroSlide
+
+A photo an admin chose for one of the home page's hero slides. No row means the slide uses its default photo.
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | String (PK) | Slide key: `discover`, `wunika`, `biennial` or `tags` |
+| `imageUrl` | String | Uploaded photo on S3 |
+| `updatedAt` | DateTime | Last change |
+
+---
+
 ## Relationships
 
 | Relationship | Type | Description |
@@ -224,7 +236,7 @@ Indexed on `actorId`, `(targetModel, targetId)`, and `timestamp`.
 
 **AuditAction** — `CREATE`, `UPDATE`, `DELETE` (soft delete → sets `deletedAt`), `PUBLISH`, `UNPUBLISH`, `DEACTIVATE`, `IMAGE_UPLOAD`, `SUBMIT`, `APPROVE`, `REJECT`, plus the v2 granular actions `APPROVE_USER`, `REJECT_USER`, `APPROVE_INSTITUTION`, `REJECT_INSTITUTION`, `EXHIBITION_CREATE`, `EXHIBITION_UPDATE`, `EXHIBITION_DELETE`, `APPROVE_EXHIBITION`, `REJECT_EXHIBITION`, plus the v3 actions `REVIEW_CREATE`, `REVIEW_UPDATE`, `REVIEW_DELETE`, `APPROVE_REVIEW`, `REJECT_REVIEW`, `RESTORE` (undo a soft delete) and `WITHDRAW` (a contributor retracting their own submission).
 
-**TargetModel** — `INSTITUTION`, `USER`, `SUBCATEGORY`, `TAG`, `EXHIBITION`, `REVIEW`.
+**TargetModel** — `INSTITUTION`, `USER`, `SUBCATEGORY`, `TAG`, `EXHIBITION`, `REVIEW`, `ENQUIRY`, `HERO_SLIDE`.
 
 ---
 
