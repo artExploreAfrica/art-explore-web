@@ -211,6 +211,7 @@ const options: swaggerJsdoc.Options = {
             endDate: { type: 'string', format: 'date-time' },
             startTime: { type: 'string', example: '10:00' },
             endTime: { type: 'string', example: '18:00' },
+            address: { type: 'string', nullable: true },
             link: { type: 'string', nullable: true },
             description: { type: 'string', nullable: true },
             approvalStatus: {
@@ -236,6 +237,7 @@ const options: swaggerJsdoc.Options = {
             endDate: { type: 'string', format: 'date-time' },
             startTime: { type: 'string', example: '10:00' },
             endTime: { type: 'string', example: '18:00' },
+            address: { type: 'string', maxLength: 300, nullable: true },
             link: { type: 'string', format: 'uri' },
             description: { type: 'string' },
           },

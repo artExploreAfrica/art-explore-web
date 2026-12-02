@@ -28,7 +28,12 @@ const exhibitionFields = z.object({
   description: z.string().optional(),
 });
 
-export const createExhibitionSchema = exhibitionFields.refine(
+/** Admin create/update also take an address; the submission schemas don't. */
+const adminExhibitionFields = exhibitionFields.extend({
+  address: z.string().trim().max(300).nullable().optional(),
+});
+
+export const createExhibitionSchema = adminExhibitionFields.refine(
   (data) => data.endDate >= data.startDate,
   endNotBeforeStart,
 );
@@ -38,7 +43,7 @@ export const createExhibitionSchema = exhibitionFields.refine(
  * check can only run when both dates are supplied — a partial update sending
  * one date is validated against the stored value in exhibition.service.
  */
-export const updateExhibitionSchema = exhibitionFields
+export const updateExhibitionSchema = adminExhibitionFields
   .partial()
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided to update',

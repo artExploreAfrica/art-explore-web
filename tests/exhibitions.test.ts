@@ -100,6 +100,59 @@ describe('POST /api/v1/admin/institutions/:id/exhibitions', () => {
   });
 });
 
+describe('exhibition address (admin)', () => {
+  it('saves a trimmed address on create', async () => {
+    mocks.prisma.institution.findFirst.mockResolvedValue({ id: 'inst_1' });
+    mocks.prisma.exhibition.create.mockResolvedValue(exhibition);
+    mocks.prisma.exhibition.count.mockResolvedValue(1);
+    mocks.prisma.institution.update.mockResolvedValue({});
+
+    const res = await request(app)
+      .post('/api/v1/admin/institutions/inst_1/exhibitions')
+      .set(adminToken)
+      .send({ ...validBody, address: '  12 Awolowo Road, Ikoyi ' });
+
+    expect(res.status).toBe(201);
+    expect(mocks.prisma.exhibition.create.mock.calls[0][0].data.address).toBe(
+      '12 Awolowo Road, Ikoyi',
+    );
+  });
+
+  it('updates the address on its own', async () => {
+    mocks.prisma.exhibition.findFirst.mockResolvedValue(exhibition);
+    mocks.prisma.exhibition.update.mockResolvedValue(exhibition);
+    mocks.prisma.exhibition.count.mockResolvedValue(1);
+    mocks.prisma.institution.update.mockResolvedValue({});
+
+    const res = await request(app)
+      .put('/api/v1/admin/institutions/inst_1/exhibitions/ex_1')
+      .set(adminToken)
+      .send({ address: '5 Marina, Lagos Island' });
+
+    expect(res.status).toBe(200);
+    expect(mocks.prisma.exhibition.update.mock.calls[0][0].data.address).toBe(
+      '5 Marina, Lagos Island',
+    );
+  });
+
+  it('clears the address with null and leaves the images alone', async () => {
+    mocks.prisma.exhibition.findFirst.mockResolvedValue(exhibition);
+    mocks.prisma.exhibition.update.mockResolvedValue(exhibition);
+    mocks.prisma.exhibition.count.mockResolvedValue(1);
+    mocks.prisma.institution.update.mockResolvedValue({});
+
+    const res = await request(app)
+      .put('/api/v1/admin/institutions/inst_1/exhibitions/ex_1')
+      .set(adminToken)
+      .send({ ...validBody, address: null });
+
+    expect(res.status).toBe(200);
+    const { data } = mocks.prisma.exhibition.update.mock.calls[0][0];
+    expect(data.address).toBeNull();
+    expect(data.images).toBeUndefined();
+  });
+});
+
 describe('GET /api/v1/institutions/:id/exhibitions (public)', () => {
   it('404s for an unpublished/unapproved institution', async () => {
     mocks.prisma.institution.findFirst.mockResolvedValue(null);

@@ -122,6 +122,7 @@ Carries its own submission/approval workflow (v2), mirroring Institution.
 | `endDate` | DateTime | End date |
 | `startTime` | String | Daily start, e.g. `"10:00"` |
 | `endTime` | String | Daily end, e.g. `"18:00"` |
+| `address` | String? | Where the exhibition is held; set by admins |
 | `link` | String? | Social-media / ticketing URL |
 | `description` | String? | Curatorial note |
 | `approvalStatus` | `ApprovalStatus` | Default `PENDING`; admin-created exhibitions are set `APPROVED` |
