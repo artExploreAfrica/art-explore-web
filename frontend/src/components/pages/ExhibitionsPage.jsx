@@ -39,6 +39,7 @@ function Row({ exhibition: e, index, total }) {
           <Link
             className="ex__link"
             to={`/galleries/${e.institution.id}`}
+            state={{ from: "exhibitions" }}
             aria-label={`View space: ${e.institution.name}`}
           >
             View space <span aria-hidden="true">→</span>
