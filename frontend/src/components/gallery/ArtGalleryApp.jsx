@@ -394,8 +394,8 @@ function GalleryCard({ gallery }) {
   // with no fixed place) shows no line, rather than a guess made from its address.
   const subArea = gallery.subArea?.trim();
   return (
-    // fromList: the details page's "All spaces" link then goes back here.
-    <Link to={`/galleries/${gallery.id}`} state={{ fromList: true }} className="gallery-card">
+    // from: the details page's back link then returns here (see BACK_TO).
+    <Link to={`/galleries/${gallery.id}`} state={{ from: "spaces" }} className="gallery-card">
       <div
         className="card__thumb"
         style={{ backgroundColor: placeholderColor(gallery.name) }}

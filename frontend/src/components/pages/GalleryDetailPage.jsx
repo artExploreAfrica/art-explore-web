@@ -52,6 +52,13 @@ const bareUrl = (url) => url.replace(/^https?:\/\//i, "").replace(/\/$/, "");
 
 const NOT_LISTED = "Not listed";
 
+// Where the back link leads, by the page the space was opened from
+// (location.state.from). Anywhere else, it opens the Spaces listing.
+const BACK_TO = {
+  spaces: { to: "/galleries", label: "All spaces" },
+  exhibitions: { to: "/exhibitions", label: "Exhibition & festival" },
+};
+
 // Monday to Sunday, in order, with neighbouring days that share the same hours
 // merged: "Mon – Fri  10:00 – 18:00". A day the database holds nothing for reads
 // "Not listed" — never a guess. No hours at all gives [] (the panel's own note).
@@ -328,10 +335,12 @@ export default function GalleryDetailPage() {
     };
   }, [id, attempt]);
 
-  // Opened from the listing: go back to it, where the visitor left off, rather
+  // Opened from a listing: go back to it, where the visitor left off, rather
   // than opening it afresh. New-tab clicks still follow the link.
+  const cameFrom = BACK_TO[state?.from];
+  const back = cameFrom ?? BACK_TO.spaces;
   const backToList = (e) => {
-    if (!state?.fromList || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!cameFrom || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     navigate(-1);
   };
@@ -374,8 +383,8 @@ export default function GalleryDetailPage() {
     <div className="app">
       <Navbar />
       <main className="gd" aria-busy={!settled}>
-        <Link to="/galleries" className="gd__back" onClick={backToList}>
-          <span aria-hidden="true">←</span> All spaces
+        <Link to={back.to} className="gd__back" onClick={backToList}>
+          <span aria-hidden="true">←</span> {back.label}
         </Link>
         {body}
       </main>
