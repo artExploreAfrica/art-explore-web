@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import Navbar from "../layout/Navbar.jsx";
 import ArtGalleryApp from "../gallery/ArtGalleryApp.jsx";
 import Footer from "../layout/Footer.jsx";
@@ -13,12 +12,6 @@ import "./GalleriesPage.scss";
  * nav link instead.
  */
 export default function GalleriesPage() {
-  // Arriving from a nav click mid-scroll on another page would
-  // otherwise land part-way down this one.
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "auto" });
-  }, []);
-
   return (
     <div className="app">
       <Navbar />

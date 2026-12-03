@@ -5,6 +5,7 @@ import { useGalleries } from "../../hooks/useGalleries"; // ← live data from t
 import { getInitials, placeholderColor } from "../../lib/placeholder";
 import { formatInstitutionType, INSTITUTION_TYPES } from "../../admin/institutionShared";
 import { filterSpaces } from "../../lib/search";
+import { useKeepPlace, useReturnState } from "../../lib/returnState";
 
 // "All" plus one tab per InstitutionType, labelled as everywhere else. The tag
 // chips (Women Owned, Classics, ...) sit in their own row beneath the tabs.
@@ -72,14 +73,15 @@ function tagOptionsOf(data) {
   return [...byName.values()].sort((a, b) => a.label.localeCompare(b.label));
 }
 
-function useGalleryFilters(data, { tagName = null, initialTab = "all" } = {}) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeTab, setActiveTab] = useState(initialTab);
-  const [sortBy, setSortBy] = useState("name");
-  const [nearMe, setNearMe] = useState(false);
-  const [openNow, setOpenNow] = useState(false);
-  const [topRated, setTopRated] = useState(false);
-  const [userLocation, setUserLocation] = useState(null);
+// `initial`: the filters a returning visitor left the listing with.
+function useGalleryFilters(data, { tagName = null, initial = {} } = {}) {
+  const [searchQuery, setSearchQuery] = useState(initial.searchQuery ?? "");
+  const [activeTab, setActiveTab] = useState(initial.activeTab ?? "all");
+  const [sortBy, setSortBy] = useState(initial.sortBy ?? "name");
+  const [nearMe, setNearMe] = useState(initial.nearMe ?? false);
+  const [openNow, setOpenNow] = useState(initial.openNow ?? false);
+  const [topRated, setTopRated] = useState(initial.topRated ?? false);
+  const [userLocation, setUserLocation] = useState(initial.userLocation ?? null);
 
   useEffect(() => {
     if (!nearMe || userLocation) return;
@@ -192,6 +194,8 @@ function useGalleryFilters(data, { tagName = null, initialTab = "all" } = {}) {
     rawData: data,
     countBase: withTag, // what the tab counts are taken from
     tagCountBase: unTabbed, // what the tag counts are taken from
+    // everything a returning visitor needs to see the same list again
+    state: { searchQuery, activeTab, sortBy, nearMe, openNow, topRated, userLocation },
   };
 }
 
@@ -390,7 +394,8 @@ function GalleryCard({ gallery }) {
   // with no fixed place) shows no line, rather than a guess made from its address.
   const subArea = gallery.subArea?.trim();
   return (
-    <Link to={`/galleries/${gallery.id}`} className="gallery-card">
+    // fromList: the details page's "All spaces" link then goes back here.
+    <Link to={`/galleries/${gallery.id}`} state={{ fromList: true }} className="gallery-card">
       <div
         className="card__thumb"
         style={{ backgroundColor: placeholderColor(gallery.name) }}
@@ -472,7 +477,9 @@ export default function ArtGalleryApp() {
   // tag chips. The URL keeps the pick, so the link can be shared.
   const [params, setParams] = useSearchParams();
   const tagName = params.get("tag");
-  const F = useGalleryFilters(galleries, { tagName });
+  const saved = useReturnState();
+  const F = useGalleryFilters(galleries, { tagName, initial: saved?.extra });
+  useKeepPlace(saved, !loading, F.state);
   const { setActiveTab } = F;
 
   const setTag = (name) =>

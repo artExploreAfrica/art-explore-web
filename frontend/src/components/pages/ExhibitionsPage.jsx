@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Navbar from "../layout/Navbar.jsx";
 import Footer from "../layout/Footer.jsx";
 import { fetchExhibitions, formatRun } from "../../lib/exhibitions";
+import { useKeepPlace, useReturnState } from "../../lib/returnState";
 import Poster from "../sections/ExhibitionPoster.jsx";
 import "./ExhibitionsPage.scss";
 
@@ -67,18 +68,17 @@ function Skeleton() {
 }
 
 export default function ExhibitionsPage() {
-  const [result, setResult] = useState(null); // { list } | { error }
+  // Coming back from a space shows the list as it was, then refreshes it.
+  const saved = useReturnState();
+  const [result, setResult] = useState(saved?.extra ?? null); // { list } | { error }
   const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "auto" });
-  }, []);
+  useKeepPlace(saved, Boolean(result), result?.list ? result : undefined);
 
   useEffect(() => {
     let live = true;
     fetchExhibitions()
       .then((list) => live && setResult({ list }))
-      .catch((err) => live && setResult({ error: err.message }));
+      .catch((err) => live && setResult((r) => (r?.list ? r : { error: err.message })));
     return () => {
       live = false;
     };
