@@ -20,14 +20,21 @@ async function fetchAll() {
 // hero ticker, the popular section and the map; sharing it means one round of
 // requests, and all three finish loading at the same moment.
 let shared = null;
+// The list once loaded, so a page that opens later has it on its first render.
+let loaded = null;
 
 function loadShared(force = false) {
   if (!shared || force) {
     const p = fetchAll();
     // A failed load isn't kept, so the next caller retries.
-    p.catch(() => {
-      if (shared === p) shared = null;
-    });
+    p.then(
+      (data) => {
+        loaded = data;
+      },
+      () => {
+        if (shared === p) shared = null;
+      },
+    );
     shared = p;
   }
   return shared;
@@ -41,8 +48,8 @@ function loadShared(force = false) {
  * @returns {{ galleries: any[], loading: boolean, error: string|null, reload: () => void }}
  */
 export function useGalleries() {
-  const [galleries, setGalleries] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [galleries, setGalleries] = useState(loaded ?? []);
+  const [loading, setLoading] = useState(!loaded);
   const [error, setError] = useState(null);
 
   const load = useCallback((force = false) => {
@@ -62,7 +69,7 @@ export function useGalleries() {
     };
   }, []);
 
-  useEffect(() => load(), [load]);
+  useEffect(() => (loaded ? undefined : load()), [load]);
 
   const reload = useCallback(() => {
     load(true);

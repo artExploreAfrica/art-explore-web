@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Navbar from "../layout/Navbar.jsx";
 import Footer from "../layout/Footer.jsx";
 import ExhibitionPoster from "../sections/ExhibitionPoster.jsx";
@@ -301,6 +301,8 @@ function Notice({ title, text, children }) {
 
 export default function GalleryDetailPage() {
   const { id } = useParams();
+  const { state } = useLocation();
+  const navigate = useNavigate();
   const [result, setResult] = useState(null); // { id, gallery, area } | { id, gone } | { id, error }
   const [attempt, setAttempt] = useState(0);
 
@@ -325,6 +327,14 @@ export default function GalleryDetailPage() {
       live = false;
     };
   }, [id, attempt]);
+
+  // Opened from the listing: go back to it, where the visitor left off, rather
+  // than opening it afresh. New-tab clicks still follow the link.
+  const backToList = (e) => {
+    if (!state?.fromList || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    navigate(-1);
+  };
 
   const retry = () => {
     setResult(null);
@@ -364,7 +374,7 @@ export default function GalleryDetailPage() {
     <div className="app">
       <Navbar />
       <main className="gd" aria-busy={!settled}>
-        <Link to="/galleries" className="gd__back">
+        <Link to="/galleries" className="gd__back" onClick={backToList}>
           <span aria-hidden="true">←</span> All spaces
         </Link>
         {body}
