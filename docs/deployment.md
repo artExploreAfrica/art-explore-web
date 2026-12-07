@@ -156,7 +156,71 @@ The job invalidates the Redis institution cache when it changes anything.
 
 ---
 
-## 6. Pre-launch Checklist
+## 6. Website hosting (S3 + CloudFront)
+
+The website and the admin panel are one single-page app: `frontend/dist` is
+uploaded to the private S3 bucket `art-explore-frontend` and served through
+CloudFront at `artexplore.africa` and `admin.artexplore.africa`. The API is a
+separate server (`api.artexplore.africa`) and is not behind this distribution.
+
+**Deploys** (`.github/workflows/cd.yml`) upload the new `assets/` first, then
+`index.html` with `Cache-Control: no-cache` (browsers check for a new version on
+every visit), then remove files from earlier builds, then invalidate CloudFront.
+Files in `assets/` have a content hash in their names and are cached for a year.
+
+### Refresh and shared links: the CloudFront error rule
+
+There is only one page file, `index.html`; the app draws `/exhibitions`,
+`/galleries/<id>`, `/admin/...` and every other page in the browser. Without the
+rule below, opening or refreshing any address other than `/` asks S3 for a file
+that does not exist, and the private bucket answers **403 AccessDenied**. The rule
+is set in the AWS console; nothing in this repository controls it.
+
+**Who:** someone who can edit CloudFront distributions in the Art Explore AWS
+account. It takes about 5 minutes and needs no code change or redeploy.
+
+1. Sign in to the AWS console and open **CloudFront → Distributions**.
+2. Find the distribution whose **Alternate domain names** include
+   `artexplore.africa`, and check that its origin is the
+   `art-explore-frontend` bucket. Its ID is also the `CLOUDFRONT_DISTRIBUTION_ID`
+   secret in GitHub (Settings → Secrets and variables → Actions). If
+   `admin.artexplore.africa` is on a different distribution, repeat these steps
+   for that one too.
+3. Open the distribution and go to the **Error pages** tab.
+4. Click **Create custom error response** and fill in:
+   - **HTTP error code:** `403: Forbidden`
+   - **Error caching minimum TTL:** `10`
+   - **Customize error response:** Yes
+   - **Response page path:** `/index.html`
+   - **HTTP Response code:** `200: OK`
+
+   Then click **Create custom error response**.
+5. Do step 4 again with **HTTP error code** `404: Not Found` and everything
+   else the same.
+6. On the **General** tab, wait until **Last modified** shows a date instead of
+   *Deploying* (a few minutes).
+
+**Check it worked:** open each of these directly in a new browser tab; each should
+show the site, not an XML "AccessDenied" page:
+
+- https://artexplore.africa/exhibitions
+- https://artexplore.africa/galleries
+- https://admin.artexplore.africa/admin/institutions
+
+Or from a terminal: `curl -sI https://artexplore.africa/exhibitions` should
+start with `HTTP/2 200` and show `content-type: text/html`.
+
+**Side effect:** with this rule, a file that genuinely does not exist (a mistyped
+image path, say) also returns the app's page with status 200 rather than an
+error. The site does not depend on those errors. If that ever matters, replace
+the two error responses with a CloudFront Function on *viewer request* that
+rewrites addresses without a file extension to `/index.html`.
+
+**To undo:** delete the two custom error responses on the **Error pages** tab.
+
+---
+
+## 7. Pre-launch Checklist
 
 - [ ] All env vars set; app boots without env errors
 - [ ] `npx prisma migrate deploy` applied cleanly
